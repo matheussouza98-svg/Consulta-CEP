@@ -7,7 +7,6 @@ import {
   TouchableOpacity, 
   ActivityIndicator, 
   Keyboard,
-  Alert,
   SafeAreaView,
   ScrollView,
   StatusBar
@@ -17,29 +16,47 @@ export default function App() {
   const [cep, setCep] = useState('');
   const [endereco, setEndereco] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState('');
+  const [sucesso, setSucesso] = useState('');
 
   const buscarCep = async () => {
-    const cepLimpo = cep.replace(/\D/g, ''); 
+    const cepLimpo = cep.replace(/\D/g, '');
+
+    if (!cepLimpo) {
+      setErro('Digite o CEP.');
+      setEndereco(null);
+      setSucesso('');
+      return;
+    }
 
     if (cepLimpo.length !== 8) {
-      Alert.alert('CEP Inválido', 'O CEP deve conter exatamente 8 números.');
+      setErro('CEP inválido. Digite exatamente 8 números.');
+      setEndereco(null);
+      setSucesso('');
       return;
     }
 
     setLoading(true);
-    setEndereco(null); 
+    setEndereco(null);
+    setErro('');
+    setSucesso('');
 
     try {
       const response = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
       const data = await response.json();
 
       if (data.erro) {
-        Alert.alert('Não Encontrado', 'Este CEP não existe na base de dados.');
+        setErro('CEP não encontrado. Verifique os números digitados.');
+        setSucesso('');
       } else {
         setEndereco(data);
+        setErro('');
+        setSucesso('CEP encontrado com sucesso!');
       }
+
     } catch (error) {
-      Alert.alert('Erro', 'Ocorreu um erro ao consultar o CEP. Verifique sua conexão.');
+      setErro('Erro ao buscar o CEP. Verifique sua conexão.');
+      setSucesso('');
     } finally {
       setLoading(false);
       Keyboard.dismiss();
@@ -49,6 +66,8 @@ export default function App() {
   const limpar = () => {
     setCep('');
     setEndereco(null);
+    setErro('');
+    setSucesso('');
   };
 
   return (
@@ -62,11 +81,28 @@ export default function App() {
           <TextInput
             style={styles.input}
             placeholder="Digite o CEP (Ex: 60740000)"
+            placeholderTextColor="#8E8E93" // ✅ AQUI ESTÁ A MUDANÇA
             value={cep}
-            onChangeText={setCep}
+            onChangeText={(text) => {
+              setCep(text);
+              setErro('');
+              setSucesso('');
+            }}
             keyboardType="numeric"
             maxLength={8}
           />
+
+          {erro !== '' && (
+            <Text style={styles.errorText}>
+              {erro}
+            </Text>
+          )}
+
+          {sucesso !== '' && (
+            <Text style={styles.successText}>
+              {sucesso}
+            </Text>
+          )}
 
           <View style={styles.buttonContainer}>
             <TouchableOpacity style={[styles.button, styles.btnPrimary]} onPress={buscarCep}>
@@ -149,7 +185,18 @@ const styles = StyleSheet.create({
     fontSize: 18,
     borderWidth: 1,
     borderColor: '#D1D1D6',
-    marginBottom: 15,
+    marginBottom: 10,
+  },
+  errorText: {
+    color: 'red',
+    marginBottom: 5,
+    fontSize: 14,
+  },
+  successText: {
+    color: 'green',
+    marginBottom: 10,
+    fontSize: 14,
+    fontWeight: 'bold',
   },
   buttonContainer: {
     flexDirection: 'row',
@@ -181,10 +228,6 @@ const styles = StyleSheet.create({
     padding: 20,
     marginTop: 10,
     elevation: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
   },
   cardTitle: {
     fontSize: 18,
